@@ -1,0 +1,42 @@
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+// Load the per-Minecraft-version numbers (versions/26.3.properties, versions/26.4.properties ...)
+def mcProps = new Properties()
+file("versions/${project.mc}.properties").withInputStream { mcProps.load(it) }
+mcProps.each { k, v -> project.ext.set(k, v) }
+
+version = "${project.mod_version}+mc${project.minecraft_version}"
+group = project.maven_group
+
+// Code that differs between Minecraft versions: src/compat/mc<version>/java
+sourceSets.main.java.srcDir "src/compat/mc${project.mc}/java"
+
+base {
+	archivesName = project.archives_base_name
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+}
+
+processResources {
+	def props = [version: project.version, mc_range: project.mc_range, loader_version: project.loader_version]
+	inputs.properties props
+	filesMatching("fabric.mod.json") {
+		expand props
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+	it.options.encoding = "UTF-8"
+}
+
+java {
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
