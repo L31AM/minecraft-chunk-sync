@@ -100,7 +100,7 @@ public class SurvivalSide {
 
 	private boolean allowedDimension(ServerPlayer p) {
 		String dim = p.level().dimension().identifier().toString();
-		if (config.dimensions.contains(dim)) return true;
+		if (config.allowsDimension(dim)) return true;
 		p.sendSystemMessage(err(p, "bad_dimension", String.join(", ", config.dimensions)));
 		return false;
 	}

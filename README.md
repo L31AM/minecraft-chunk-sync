@@ -8,7 +8,8 @@ ChunkSync 是一個 Fabric 伺服器端 mod，給「survival 和 creative 兩台
 
 - **玩家不用裝任何東西**：只裝在伺服器，原版 client 就能用
 - **只動你選的區塊**：creative 其他地方完全不受影響
-- **全部一起帶過去**：方塊、箱子內容、告示牌，還有所有實體（生物、展示框、盔甲座…），**不包含玩家**
+- **所有維度都能用**：主世界、地獄、終界都可以同步，送到 creative 的同一個維度
+- **全部一起帶過去**：方塊、箱子內容、告示牌，還有所有實體（生物、展示框、盔甲座…），**不包含玩家和終界龍**
 - **鎖地**：在 creative 用 `/sync lock` 保護自己的建築，別人同步時會自動跳過
 - **可以還原**：creative 覆蓋前會先備份，管理員可以用 `/sync undo` 還原
 - **不會卡**：工作分散在很多 tick 裡做，每 tick 有時間上限
@@ -75,7 +76,7 @@ ChunkSync 是一個 Fabric 伺服器端 mod，給「survival 和 creative 兩台
 | `maxSpan` | `4` | 選取要在 maxSpan × maxSpan 個區塊範圍內 |
 | `cooldownSeconds` | `60` | 每個玩家送出後要等多久 |
 | `maxLocksPerPlayer` | `16` | 每個玩家在 creative 最多鎖幾個區塊 |
-| `dimensions` | `["minecraft:overworld"]` | 允許同步和鎖地的維度 |
+| `dimensions` | `["*"]` | 允許同步和鎖地的維度。`"*"`＝所有維度（主世界、地獄、終界，以及 mod 加的維度）；也可以只列出幾個，例如 `["minecraft:overworld", "minecraft:the_nether"]` |
 | `tickBudgetMs` | `15` | 每 tick 最多花多少毫秒做同步 |
 | `keepArchived` | `20` | `archive/` 保留幾份 |
 | `keepUndo` | `10` | creative 保留幾份 undo |

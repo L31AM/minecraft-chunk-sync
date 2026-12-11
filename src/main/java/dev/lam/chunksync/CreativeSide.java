@@ -107,7 +107,7 @@ public class CreativeSide {
 			return 0;
 		}
 		String dim = dimId(p.level());
-		if (!config.dimensions.contains(dim)) {
+		if (!config.allowsDimension(dim)) {
 			p.sendSystemMessage(SurvivalSide.err(p, "bad_dimension", String.join(", ", config.dimensions)));
 			return 0;
 		}

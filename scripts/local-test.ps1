@@ -97,6 +97,18 @@ try {
     Send $C 'execute unless entity @e[type=minecraft:cow] run say CHECK_UNDO_COW_GONE_OK'
     Send $C 'execute if block 0 99 0 minecraft:barrier run say CHECK_UNDO_FLOOR_OK'
     Start-Sleep 2
+    # nether: one chunk with a gold block
+    Send $S 'execute in minecraft:the_nether run forceload add 0 0'
+    Start-Sleep 3
+    Send $S 'execute in minecraft:the_nether run setblock 1 64 1 minecraft:gold_block'
+    Send $S 'execute in minecraft:the_nether run forceload remove all'
+    Send $S 'execute in minecraft:the_nether run sync admin send 0 0 0 0'
+    Wait-Log $S 'Done! 1 chunks' 180 | Out-Null
+    Send $C 'execute in minecraft:the_nether run forceload add 0 0'
+    Start-Sleep 3
+    Send $C 'execute in minecraft:the_nether if block 1 64 1 minecraft:gold_block run say CHECK_NETHER_OK'
+    Send $C 'execute in minecraft:the_nether run forceload remove all'
+    Start-Sleep 2
     # locks: chunk (1,0) locked by the server on creative -> skipped, chunk (0,0) still applied
     Send $C 'sync admin lock 1 0'
     Start-Sleep 3   # survival re-reads locks.json every 2 seconds

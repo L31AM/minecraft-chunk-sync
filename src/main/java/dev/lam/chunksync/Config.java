@@ -20,7 +20,8 @@ public class Config {
 	public int cooldownSeconds = 60;
 	/** How many chunks one player can lock on the creative server. */
 	public int maxLocksPerPlayer = 16;
-	public List<String> dimensions = List.of("minecraft:overworld");
+	/** Dimensions where syncing and locking are allowed. "*" = every dimension. */
+	public List<String> dimensions = List.of("*");
 	/** Milliseconds of work per server tick, so the server never freezes. */
 	public int tickBudgetMs = 15;
 	/** How many applied jobs to keep in queueDir/archive. */
@@ -44,6 +45,10 @@ public class Config {
 			ChunkSync.LOG.error("Could not read {}, using defaults", file, e);
 			return new Config();
 		}
+	}
+
+	public boolean allowsDimension(String id) {
+		return dimensions.contains("*") || dimensions.contains(id);
 	}
 
 	public boolean isCreative() {

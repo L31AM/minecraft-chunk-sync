@@ -14,6 +14,8 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.Clearable;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragonPart;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -75,8 +77,9 @@ public final class Slices {
 				&& p.getZ() >= o.getZ() && p.getZ() < o.getZ() + 16;
 	}
 
+	/** Players are never copied or removed. The ender dragon neither: the End tracks its own dragon fight. */
 	private static boolean notPlayer(Entity e) {
-		return !(e instanceof Player);
+		return !(e instanceof Player) && !(e instanceof EnderDragon) && !(e instanceof EnderDragonPart);
 	}
 
 	public static boolean isReady(ServerLevel level, int cx, int cz) {
@@ -117,6 +120,8 @@ public final class Slices {
 			CompoundTag e = all.getCompoundOrEmpty(i);
 			ListTag bp = e.getListOrEmpty(StructureTemplate.ENTITY_TAG_BLOCKPOS);
 			int x = bp.getIntOr(0, -1), y = bp.getIntOr(1, -1), z = bp.getIntOr(2, -1);
+			String id = e.getCompoundOrEmpty(StructureTemplate.ENTITY_TAG_NBT).getStringOr("id", "");
+			if (id.equals("minecraft:ender_dragon")) continue;
 			if (x >= 0 && x < 16 && y >= 0 && y < 16 && z >= 0 && z < 16) {
 				kept.add(e);
 			}

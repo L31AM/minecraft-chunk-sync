@@ -8,7 +8,8 @@ ChunkSync is a server-side Fabric mod for networks that run a survival and a cre
 
 - **Players install nothing.** It is server-side only; vanilla clients work.
 - **Only the chunks you pick are touched.** Everything else in the creative world stays as it is.
-- **Everything comes along:** blocks, chest contents, signs, and all entities (mobs, item frames, armor stands…). Players are never copied.
+- **Every dimension:** Overworld, Nether and End chunks go to the same dimension on creative.
+- **Everything comes along:** blocks, chest contents, signs, and all entities (mobs, item frames, armor stands…). Players and the ender dragon are never copied.
 - **Locks:** protect your creative build with `/sync lock`; other players' syncs skip that chunk.
 - **Undo:** creative backs up whatever it is about to replace. An admin can roll the last sync back with `/sync undo`.
 - **No lag spikes:** the work is spread over many ticks with a time budget.
@@ -71,7 +72,7 @@ ChunkSync is a server-side Fabric mod for networks that run a survival and a cre
 | `maxSpan` | `4` | Selection must fit in maxSpan × maxSpan chunks |
 | `cooldownSeconds` | `60` | Wait time per player between syncs |
 | `maxLocksPerPlayer` | `16` | Locks per player on creative |
-| `dimensions` | `["minecraft:overworld"]` | Dimensions where syncing is allowed |
+| `dimensions` | `["*"]` | Dimensions where syncing and locking are allowed. `"*"` = all (Overworld, Nether, End and modded ones), or list some, e.g. `["minecraft:overworld", "minecraft:the_nether"]` |
 | `tickBudgetMs` | `15` | Max milliseconds of sync work per tick |
 | `keepArchived` | `20` | Applied jobs kept in `archive/` |
 | `keepUndo` | `10` | Undo snapshots kept by creative |
