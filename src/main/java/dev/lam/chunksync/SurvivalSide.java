@@ -1,7 +1,7 @@
 package dev.lam.chunksync;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
+import dev.lam.chunksync.compat.ArgCompat;
 import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
@@ -74,10 +74,10 @@ public class SurvivalSide {
 				.then(Commands.literal("admin")
 						.requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
 						.then(Commands.literal("send")
-								.then(Commands.argument("x1", IntegerArgumentType.integer())
-										.then(Commands.argument("z1", IntegerArgumentType.integer())
-												.then(Commands.argument("x2", IntegerArgumentType.integer())
-														.then(Commands.argument("z2", IntegerArgumentType.integer())
+								.then(Commands.argument("x1", ArgCompat.integer())
+										.then(Commands.argument("z1", ArgCompat.integer())
+												.then(Commands.argument("x2", ArgCompat.integer())
+														.then(Commands.argument("z2", ArgCompat.integer())
 																.executes(this::adminSend))))))));
 	}
 
@@ -250,8 +250,8 @@ public class SurvivalSide {
 	/** /sync admin send x1 z1 x2 z2 — for ops and the server console. Copies a rectangle of chunks. */
 	private int adminSend(CommandContext<CommandSourceStack> ctx) {
 		ServerPlayer p = ctx.getSource().getPlayer();
-		int x1 = IntegerArgumentType.getInteger(ctx, "x1"), z1 = IntegerArgumentType.getInteger(ctx, "z1");
-		int x2 = IntegerArgumentType.getInteger(ctx, "x2"), z2 = IntegerArgumentType.getInteger(ctx, "z2");
+		int x1 = ArgCompat.getInteger(ctx, "x1"), z1 = ArgCompat.getInteger(ctx, "z1");
+		int x2 = ArgCompat.getInteger(ctx, "x2"), z2 = ArgCompat.getInteger(ctx, "z2");
 		List<Long> chunks = new ArrayList<>();
 		for (int x = Math.min(x1, x2); x <= Math.max(x1, x2); x++)
 			for (int z = Math.min(z1, z2); z <= Math.max(z1, z2); z++) chunks.add(ChunkPos.pack(x, z));

@@ -1,7 +1,7 @@
 package dev.lam.chunksync;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
+import dev.lam.chunksync.compat.ArgCompat;
 import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -83,11 +83,11 @@ public class CreativeSide {
 				.then(Commands.literal("locks").executes(this::listLocks))
 				.then(Commands.literal("admin").requires(Commands.hasPermission(OPS))
 						.then(Commands.literal("lock")
-								.then(Commands.argument("x", IntegerArgumentType.integer())
-										.then(Commands.argument("z", IntegerArgumentType.integer()).executes(this::adminLock))))
+								.then(Commands.argument("x", ArgCompat.integer())
+										.then(Commands.argument("z", ArgCompat.integer()).executes(this::adminLock))))
 						.then(Commands.literal("unlock")
-								.then(Commands.argument("x", IntegerArgumentType.integer())
-										.then(Commands.argument("z", IntegerArgumentType.integer()).executes(this::adminUnlock))))));
+								.then(Commands.argument("x", ArgCompat.integer())
+										.then(Commands.argument("z", ArgCompat.integer()).executes(this::adminUnlock))))));
 	}
 
 	// ---------------------------------------------------------------- locks
@@ -172,7 +172,7 @@ public class CreativeSide {
 	}
 
 	private int adminLock(CommandContext<CommandSourceStack> ctx) {
-		int x = IntegerArgumentType.getInteger(ctx, "x"), z = IntegerArgumentType.getInteger(ctx, "z");
+		int x = ArgCompat.getInteger(ctx, "x"), z = ArgCompat.getInteger(ctx, "z");
 		ServerPlayer p = ctx.getSource().getPlayer();
 		locks.lock(dimId(ctx.getSource().getLevel()), x, z, SERVER_OWNER, "Server");
 		ctx.getSource().sendSuccess(() -> SurvivalSide.ok(p, "admin_lock_ok", chunkText(p, x, z)), true);
@@ -180,7 +180,7 @@ public class CreativeSide {
 	}
 
 	private int adminUnlock(CommandContext<CommandSourceStack> ctx) {
-		int x = IntegerArgumentType.getInteger(ctx, "x"), z = IntegerArgumentType.getInteger(ctx, "z");
+		int x = ArgCompat.getInteger(ctx, "x"), z = ArgCompat.getInteger(ctx, "z");
 		ServerPlayer p = ctx.getSource().getPlayer();
 		locks.unlock(dimId(ctx.getSource().getLevel()), x, z);
 		ctx.getSource().sendSuccess(() -> SurvivalSide.ok(p, "unlock_ok", chunkText(p, x, z)), true);
