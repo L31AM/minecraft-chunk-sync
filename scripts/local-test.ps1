@@ -66,6 +66,7 @@ try {
     Send $S 'item replace block 3 100 2 container.0 with minecraft:diamond 5'
     Send $S 'summon minecraft:cow 5 100 5 {NoAI:1b}'
     Send $S 'summon minecraft:armor_stand 6 100 6'
+    Send $S 'summon minecraft:oak_boat 10 100 10 {Passengers:[{id:"minecraft:villager",NoAI:1b}]}'   # a rider must come along
     Send $S 'setblock 20 100 4 minecraft:gold_block'
     Send $S 'forceload remove all'
     Start-Sleep 2
@@ -85,6 +86,7 @@ try {
     Send $C 'execute if items block 3 100 2 container.0 minecraft:diamond run say CHECK_CHEST_OK'
     Send $C 'execute if entity @e[type=minecraft:cow,x=0,y=90,z=0,dx=16,dy=30,dz=16] run say CHECK_COW_OK'
     Send $C 'execute if entity @e[type=minecraft:armor_stand,x=0,y=90,z=0,dx=16,dy=30,dz=16] run say CHECK_STAND_OK'
+    Send $C 'execute as @e[type=minecraft:villager,x=0,y=90,z=0,dx=16,dy=30,dz=16] on vehicle if entity @s[type=minecraft:oak_boat] run say CHECK_RIDER_OK'
     Send $C 'execute unless entity @e[type=minecraft:pig] run say CHECK_PIG_GONE_OK'
     Send $C 'execute if block 0 99 0 minecraft:stone run say CHECK_FLOOR_OK'
     Send $C 'execute if block 90 100 90 minecraft:emerald_block run say CHECK_UNTOUCHED_OK'

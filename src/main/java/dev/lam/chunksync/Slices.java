@@ -7,13 +7,19 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.DoubleTag;
+import net.minecraft.nbt.IntTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.Clearable;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityProcessor;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragonPart;
 import net.minecraft.world.entity.player.Player;
@@ -26,6 +32,8 @@ import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.AABB;
 
 import java.util.ArrayList;
@@ -95,38 +103,82 @@ public final class Slices {
 
 		LevelChunk chunk = level.getChunk(cx, cz);
 		LevelChunkSection section = chunk.getSection(level.getSectionIndexFromSectionY(sy));
-		boolean hasEntities = !level.getEntitiesOfClass(Entity.class, box(o),
-				e -> notPlayer(e) && inside(e.blockPosition(), o)).isEmpty();
-		if (section.hasOnlyAir() && !hasEntities) {
+		List<Entity> roots = rootEntities(level, o);
+		if (section.hasOnlyAir() && roots.isEmpty()) {
 			out.putBoolean("empty", true);
 			return out;
 		}
 
 		StructureTemplate template = TemplateCompat.fromWorld(level, o, SIZE);
 		CompoundTag t = template.save(new CompoundTag());
-		keepOwnEntities(t);
+		t.put(StructureTemplate.ENTITIES_TAG, saveEntities(roots, o));
 		out.put("t", t);
 		return out;
 	}
 
 	/**
-	 * fillFromWorld grabs every entity whose hitbox touches the box, so an entity on a border
-	 * would be copied twice. Keep only entities whose block position is inside this slice.
+	 * Entities that belong to this slice: not riding anything, and standing inside it
+	 * (an entity whose hitbox crosses a border is still copied only once). Riders come
+	 * along inside their vehicle's data.
 	 */
-	private static void keepOwnEntities(CompoundTag t) {
+	private static List<Entity> rootEntities(ServerLevel level, BlockPos o) {
+		return level.getEntitiesOfClass(Entity.class, box(o),
+				e -> notPlayer(e) && !e.isPassenger() && inside(e.blockPosition(), o));
+	}
+
+	/**
+	 * Save entities in the structure template's entity format, but with their riders.
+	 * The template's own entity copy skips riders (Entity.save refuses passengers), so we
+	 * do it here. Players are never saved, so a vehicle a player sits in is copied without them.
+	 */
+	private static ListTag saveEntities(List<Entity> roots, BlockPos o) {
+		ListTag list = new ListTag();
+		for (Entity e : roots) {
+			TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, e.registryAccess());
+			if (!e.save(output)) continue;
+			ListTag pos = new ListTag();
+			pos.add(DoubleTag.valueOf(e.getX() - o.getX()));
+			pos.add(DoubleTag.valueOf(e.getY() - o.getY()));
+			pos.add(DoubleTag.valueOf(e.getZ() - o.getZ()));
+			BlockPos b = e.blockPosition().subtract(o);
+			ListTag blockPos = new ListTag();
+			blockPos.add(IntTag.valueOf(b.getX()));
+			blockPos.add(IntTag.valueOf(b.getY()));
+			blockPos.add(IntTag.valueOf(b.getZ()));
+			CompoundTag info = new CompoundTag();
+			info.put(StructureTemplate.ENTITY_TAG_POS, pos);
+			info.put(StructureTemplate.ENTITY_TAG_BLOCKPOS, blockPos);
+			info.put(StructureTemplate.ENTITY_TAG_NBT, output.buildResult());
+			list.add(info);
+		}
+		return list;
+	}
+
+	/** Spawn the slice's saved entities, riders included. Positions are absolute (same coordinates on both servers). */
+	private static void placeEntities(ServerLevel level, CompoundTag t) {
 		ListTag all = t.getListOrEmpty(StructureTemplate.ENTITIES_TAG);
-		ListTag kept = new ListTag();
 		for (int i = 0; i < all.size(); i++) {
-			CompoundTag e = all.getCompoundOrEmpty(i);
-			ListTag bp = e.getListOrEmpty(StructureTemplate.ENTITY_TAG_BLOCKPOS);
-			int x = bp.getIntOr(0, -1), y = bp.getIntOr(1, -1), z = bp.getIntOr(2, -1);
-			String id = e.getCompoundOrEmpty(StructureTemplate.ENTITY_TAG_NBT).getStringOr("id", "");
-			if (id.equals("minecraft:ender_dragon")) continue;
-			if (x >= 0 && x < 16 && y >= 0 && y < 16 && z >= 0 && z < 16) {
-				kept.add(e);
+			CompoundTag nbt = all.getCompoundOrEmpty(i).getCompoundOrEmpty(StructureTemplate.ENTITY_TAG_NBT).copy();
+			if (nbt.getStringOr("id", "").equals("minecraft:ender_dragon")) continue;
+			stripUuids(nbt);
+			try {
+				Entity e = EntityType.loadEntityRecursive(
+						TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), nbt),
+						level, EntitySpawnReason.STRUCTURE, EntityProcessor.NOP);
+				if (e != null) level.addFreshEntityWithPassengers(e);
+			} catch (RuntimeException ex) {
+				ChunkSync.LOG.warn("ChunkSync: could not place entity {}", nbt.getStringOr("id", "?"), ex);
 			}
 		}
-		t.put(StructureTemplate.ENTITIES_TAG, kept);
+	}
+
+	/** Like vanilla structures: drop UUIDs (of riders too) so copies never clash with an existing entity. */
+	private static void stripUuids(CompoundTag nbt) {
+		nbt.remove("UUID");
+		ListTag riders = nbt.getListOrEmpty("Passengers");
+		for (int i = 0; i < riders.size(); i++) {
+			stripUuids(riders.getCompoundOrEmpty(i));
+		}
 	}
 
 	/** Remove every non-player entity standing in this chunk column. Returns how many. */
@@ -178,10 +230,11 @@ public final class Slices {
 
 		StructureTemplate template = TemplateCompat.load(level.holderLookup(Registries.BLOCK), t);
 		StructurePlaceSettings settings = new StructurePlaceSettings()
-				.setIgnoreEntities(false)
+				.setIgnoreEntities(true) // placed below, with their riders
 				.setKnownShape(true)
 				.setFinalizeEntities(false)
 				.setLiquidSettings(LiquidSettings.IGNORE_WATERLOGGING);
 		template.placeInWorld(level, o, o, settings, RandomSource.create(), FLAGS);
+		placeEntities(level, t);
 	}
 }
